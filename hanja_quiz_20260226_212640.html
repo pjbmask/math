@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>초급 한자 퀴즈 (사운드)</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #f7971e 0%, #ffd200 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 24px;
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+            text-align: center;
+        }
+
+        h1 { font-size: 2em; color: #333; margin-bottom: 4px; }
+        .subtitle { color: #999; font-size: 1em; margin-bottom: 24px; }
+
+        .score-display {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            font-size: 1.05em;
+            color: #555;
+        }
+
+        .score-display span {
+            background: #f5f5f5;
+            padding: 6px 16px;
+            border-radius: 20px;
+        }
+
+        .score-display .correct { color: #2ecc71; font-weight: bold; }
+        .score-display .wrong { color: #e74c3c; font-weight: bold; }
+
+        .progress-bar {
+            width: 100%;
+            height: 12px;
+            background: #eee;
+            border-radius: 6px;
+            margin-bottom: 28px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #f7971e, #ffd200);
+            border-radius: 6px;
+            transition: width 0.4s ease;
+        }
+
+        .question-area {
+            background: #fffbf0;
+            border: 2px solid #ffe0a0;
+            border-radius: 20px;
+            padding: 28px 24px;
+            margin-bottom: 24px;
+        }
+
+        .question-number {
+            font-size: 0.9em;
+            color: #bbb;
+            margin-bottom: 8px;
+        }
+
+        .hanja-char {
+            font-size: 5em;
+            font-weight: bold;
+            color: #333;
+            line-height: 1.2;
+            margin-bottom: 8px;
+            font-family: 'Batang', 'Noto Serif KR', serif;
+        }
+
+        .question-text {
+            font-size: 1.15em;
+            color: #666;
+            margin-top: 8px;
+        }
+
+        .choices {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .choice-btn {
+            padding: 16px;
+            font-size: 1.4em;
+            font-weight: bold;
+            border: 3px solid #e8e8e8;
+            border-radius: 16px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: #333;
+        }
+
+        .choice-btn:hover {
+            border-color: #f7971e;
+            background: #fff8ec;
+            transform: translateY(-2px);
+        }
+
+        .choice-btn.correct-answer {
+            border-color: #2ecc71;
+            background: #d4efdf;
+            color: #27ae60;
+            animation: pop 0.3s ease;
+        }
+
+        .choice-btn.wrong-answer {
+            border-color: #e74c3c;
+            background: #fadbd8;
+            color: #c0392b;
+            animation: shake 0.4s ease;
+        }
+
+        .choice-btn:disabled { cursor: default; transform: none; }
+
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+
+        .feedback {
+            font-size: 1.2em;
+            font-weight: bold;
+            min-height: 44px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 12px;
+            gap: 4px;
+        }
+
+        .feedback.correct { color: #2ecc71; }
+        .feedback.wrong { color: #e74c3c; }
+
+        .feedback .detail {
+            font-size: 0.75em;
+            font-weight: normal;
+            color: #888;
+        }
+
+        .result-area { display: none; }
+
+        .result-area h2 {
+            font-size: 2em;
+            margin-bottom: 16px;
+            color: #333;
+        }
+
+        .result-score {
+            font-size: 4em;
+            font-weight: bold;
+            color: #f7971e;
+            margin: 16px 0;
+        }
+
+        .result-message {
+            font-size: 1.2em;
+            color: #666;
+            margin-bottom: 28px;
+            line-height: 1.6;
+            white-space: pre-line;
+        }
+
+        .stars { font-size: 2.5em; margin-bottom: 16px; }
+
+        .retry-btn {
+            padding: 16px 48px;
+            font-size: 1.2em;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(135deg, #f7971e, #ffd200);
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .retry-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(247, 151, 30, 0.4);
+        }
+
+        /* 사운드 ON/OFF 토글 */
+        .sound-toggle {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            background: rgba(255,255,255,0.9);
+            border: none;
+            border-radius: 50%;
+            width: 48px;
+            height: 48px;
+            font-size: 1.5em;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 200;
+            transition: transform 0.2s;
+        }
+
+        .sound-toggle:hover { transform: scale(1.1); }
+
+        .emoji-burst {
+            position: fixed;
+            font-size: 2em;
+            pointer-events: none;
+            animation: floatUp 1s ease-out forwards;
+            z-index: 100;
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-120px) scale(1.5); }
+        }
+    </style>
+</head>
+<body>
+
+    <button class="sound-toggle" id="soundToggle" onclick="toggleSound()" title="사운드 ON/OFF">🔊</button>
+
+    <div class="container">
+        <div class="quiz-area" id="quizArea">
+            <h1>📜 한자 퀴즈</h1>
+            <p class="subtitle">초급 한자 (사운드 포함)</p>
+
+            <div class="score-display">
+                <span>⭕ 맞힌 수: <span class="correct" id="correctCount">0</span></span>
+                <span>❌ 틀린 수: <span class="wrong" id="wrongCount">0</span></span>
+            </div>
+
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+            </div>
+
+            <div class="question-area">
+                <div class="question-number" id="questionNumber">문제 1 / 5</div>
+                <div class="hanja-char" id="hanjaChar">山</div>
+                <div class="question-text" id="questionText">이 한자의 뜻은?</div>
+            </div>
+
+            <div class="choices" id="choices"></div>
+            <div class="feedback" id="feedback"></div>
+        </div>
+
+        <div class="result-area" id="resultArea">
+            <h2>📜 퀴즈 완료!</h2>
+            <div class="stars" id="stars"></div>
+            <div class="result-score" id="resultScore">0 / 5</div>
+            <div class="result-message" id="resultMessage"></div>
+            <button class="retry-btn" onclick="startQuiz()">다시 풀기 🔄</button>
+        </div>
+    </div>
+
+    <script>
+        // =============================================
+        //  사운드 시스템 (Web Audio API)
+        // =============================================
+        let audioCtx = null;
+        let soundEnabled = true;
+
+        function getAudioCtx() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            return audioCtx;
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundToggle').textContent = soundEnabled ? '🔊' : '🔇';
+        }
+
+        // 정답 사운드: 밝고 경쾌한 상승 멜로디 (도-미-솔)
+        function playCorrectSound() {
+            if (!soundEnabled) return;
+            const ctx = getAudioCtx();
+            const now = ctx.currentTime;
+
+            const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
+            const durations = [0.12, 0.12, 0.25];
+
+            let t = now;
+            notes.forEach((freq, i) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+
+                gain.gain.setValueAtTime(0, t);
+                gain.gain.linearRampToValueAtTime(0.35, t + 0.02);
+                gain.gain.linearRampToValueAtTime(0.3, t + durations[i] * 0.6);
+                gain.gain.linearRampToValueAtTime(0, t + durations[i]);
+
+                // 하모닉 레이어 (부드러운 울림)
+                const osc2 = ctx.createOscillator();
+                const gain2 = ctx.createGain();
+                osc2.type = 'triangle';
+                osc2.frequency.value = freq * 2;
+                gain2.gain.setValueAtTime(0, t);
+                gain2.gain.linearRampToValueAtTime(0.08, t + 0.02);
+                gain2.gain.linearRampToValueAtTime(0, t + durations[i]);
+
+                osc.connect(gain).connect(ctx.destination);
+                osc2.connect(gain2).connect(ctx.destination);
+
+                osc.start(t);
+                osc.stop(t + durations[i] + 0.05);
+                osc2.start(t);
+                osc2.stop(t + durations[i] + 0.05);
+
+                t += durations[i];
+            });
+        }
+
+        // 오답 사운드: 낮고 짧은 하강음 (부-붑)
+        function playWrongSound() {
+            if (!soundEnabled) return;
+            const ctx = getAudioCtx();
+            const now = ctx.currentTime;
+
+            // 첫 번째 음: 낮은 하강
+            const osc1 = ctx.createOscillator();
+            const gain1 = ctx.createGain();
+            osc1.type = 'square';
+            osc1.frequency.setValueAtTime(300, now);
+            osc1.frequency.linearRampToValueAtTime(200, now + 0.15);
+            gain1.gain.setValueAtTime(0, now);
+            gain1.gain.linearRampToValueAtTime(0.2, now + 0.02);
+            gain1.gain.linearRampToValueAtTime(0, now + 0.18);
+            osc1.connect(gain1).connect(ctx.destination);
+            osc1.start(now);
+            osc1.stop(now + 0.2);
+
+            // 두 번째 음: 더 낮은 하강
+            const osc2 = ctx.createOscillator();
+            const gain2 = ctx.createGain();
+            osc2.type = 'square';
+            osc2.frequency.setValueAtTime(250, now + 0.2);
+            osc2.frequency.linearRampToValueAtTime(150, now + 0.4);
+            gain2.gain.setValueAtTime(0, now + 0.2);
+            gain2.gain.linearRampToValueAtTime(0.2, now + 0.22);
+            gain2.gain.linearRampToValueAtTime(0, now + 0.42);
+            osc2.connect(gain2).connect(ctx.destination);
+            osc2.start(now + 0.2);
+            osc2.stop(now + 0.45);
+        }
+
+        // 결과 팡파레 사운드
+        function playFanfareSound() {
+            if (!soundEnabled) return;
+            const ctx = getAudioCtx();
+            const now = ctx.currentTime;
+
+            const notes = [523.25, 659.25, 783.99, 1046.50]; // C5 E5 G5 C6
+            const durations = [0.15, 0.15, 0.15, 0.4];
+
+            let t = now;
+            notes.forEach((freq, i) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0, t);
+                gain.gain.linearRampToValueAtTime(0.3, t + 0.02);
+                gain.gain.linearRampToValueAtTime(0.25, t + durations[i] * 0.5);
+                gain.gain.linearRampToValueAtTime(0, t + durations[i]);
+
+                const osc2 = ctx.createOscillator();
+                const gain2 = ctx.createGain();
+                osc2.type = 'triangle';
+                osc2.frequency.value = freq * 1.5;
+                gain2.gain.setValueAtTime(0, t);
+                gain2.gain.linearRampToValueAtTime(0.1, t + 0.02);
+                gain2.gain.linearRampToValueAtTime(0, t + durations[i]);
+
+                osc.connect(gain).connect(ctx.destination);
+                osc2.connect(gain2).connect(ctx.destination);
+                osc.start(t);
+                osc.stop(t + durations[i] + 0.1);
+                osc2.start(t);
+                osc2.stop(t + durations[i] + 0.1);
+
+                t += durations[i];
+            });
+        }
+
+        // =============================================
+        //  퀴즈 로직
+        // =============================================
+        const TOTAL_QUESTIONS = 5;
+        let questions = [];
+        let currentIndex = 0;
+        let correctCount = 0;
+        let wrongCount = 0;
+
+        const HANJA_DB = [
+            ['山', '산', '뫼/산'],
+            ['水', '수', '물'],
+            ['火', '화', '불'],
+            ['木', '목', '나무'],
+            ['金', '금', '쇠/금'],
+            ['土', '토', '흙'],
+            ['日', '일', '날/해'],
+            ['月', '월', '달'],
+            ['大', '대', '큰'],
+            ['小', '소', '작은'],
+            ['上', '상', '위'],
+            ['下', '하', '아래'],
+            ['人', '인', '사람'],
+            ['天', '천', '하늘'],
+            ['中', '중', '가운데'],
+            ['白', '백', '흰'],
+            ['靑', '청', '푸른'],
+            ['一', '일', '하나'],
+            ['二', '이', '둘'],
+            ['三', '삼', '셋'],
+            ['四', '사', '넷'],
+            ['五', '오', '다섯'],
+            ['六', '육', '여섯'],
+            ['七', '칠', '일곱'],
+            ['八', '팔', '여덟'],
+            ['九', '구', '아홉'],
+            ['十', '십', '열'],
+            ['百', '백', '일백'],
+            ['千', '천', '일천'],
+            ['王', '왕', '임금'],
+            ['玉', '옥', '구슬'],
+            ['門', '문', '문'],
+            ['口', '구', '입'],
+            ['手', '수', '손'],
+            ['足', '족', '발'],
+            ['目', '목', '눈'],
+            ['耳', '이', '귀'],
+            ['力', '력', '힘'],
+            ['女', '여', '여자/계집'],
+            ['男', '남', '남자/사내'],
+            ['父', '부', '아버지'],
+            ['母', '모', '어머니'],
+            ['兄', '형', '형'],
+            ['弟', '제', '아우'],
+            ['子', '자', '아들'],
+            ['學', '학', '배울'],
+            ['校', '교', '학교'],
+            ['先', '선', '먼저'],
+            ['生', '생', '날/살'],
+            ['花', '화', '꽃'],
+        ];
+
+        function shuffle(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function makeQuestionMeaning(entry, allEntries) {
+            const [hanja, eum, meaning] = entry;
+            const wrongs = shuffle(allEntries.filter(e => e[0] !== hanja)).slice(0, 3).map(e => e[2]);
+            return {
+                hanja, questionLabel: '이 한자의 뜻은?',
+                answer: meaning, answerDetail: `${hanja} = ${meaning} (${eum})`,
+                choices: shuffle([meaning, ...wrongs])
+            };
+        }
+
+        function makeQuestionEum(entry, allEntries) {
+            const [hanja, eum, meaning] = entry;
+            const wrongs = shuffle(allEntries.filter(e => e[0] !== hanja)).slice(0, 3).map(e => e[1]);
+            return {
+                hanja, questionLabel: '이 한자의 음(소리)은?',
+                answer: eum, answerDetail: `${hanja} = ${meaning} (${eum})`,
+                choices: shuffle([eum, ...wrongs])
+            };
+        }
+
+        function makeQuestionReverse(entry, allEntries) {
+            const [hanja, eum, meaning] = entry;
+            const wrongs = shuffle(allEntries.filter(e => e[0] !== hanja)).slice(0, 3).map(e => e[0]);
+            return {
+                hanja: `"${meaning}"`, questionLabel: '이 뜻을 가진 한자는?',
+                answer: hanja, answerDetail: `${meaning} = ${hanja} (${eum})`,
+                choices: shuffle([hanja, ...wrongs])
+            };
+        }
+
+        function generateQuestions() {
+            const picked = shuffle([...HANJA_DB]).slice(0, TOTAL_QUESTIONS);
+            const generators = [makeQuestionMeaning, makeQuestionEum, makeQuestionReverse];
+            return picked.map(entry => generators[randInt(0, 2)](entry, HANJA_DB));
+        }
+
+        function burstEmoji(emoji, x, y) {
+            const el = document.createElement('div');
+            el.className = 'emoji-burst';
+            el.textContent = emoji;
+            el.style.left = x + 'px';
+            el.style.top = y + 'px';
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 1000);
+        }
+
+        function showQuestion() {
+            const q = questions[currentIndex];
+            document.getElementById('questionNumber').textContent = `문제 ${currentIndex + 1} / ${TOTAL_QUESTIONS}`;
+            document.getElementById('hanjaChar').textContent = q.hanja;
+            document.getElementById('questionText').textContent = q.questionLabel;
+            document.getElementById('feedback').innerHTML = '';
+            document.getElementById('feedback').className = 'feedback';
+            document.getElementById('progressFill').style.width = `${(currentIndex / TOTAL_QUESTIONS) * 100}%`;
+
+            const choicesDiv = document.getElementById('choices');
+            choicesDiv.innerHTML = '';
+            q.choices.forEach(c => {
+                const btn = document.createElement('button');
+                btn.className = 'choice-btn';
+                btn.textContent = c;
+                btn.addEventListener('click', (e) => selectAnswer(c, btn, e));
+                choicesDiv.appendChild(btn);
+            });
+        }
+
+        function selectAnswer(selected, btn, event) {
+            const q = questions[currentIndex];
+            const allBtns = document.querySelectorAll('.choice-btn');
+            allBtns.forEach(b => b.disabled = true);
+
+            const feedback = document.getElementById('feedback');
+
+            if (selected === q.answer) {
+                correctCount++;
+                btn.classList.add('correct-answer');
+                feedback.innerHTML = `정답! 👏<span class="detail">${q.answerDetail}</span>`;
+                feedback.className = 'feedback correct';
+                document.getElementById('correctCount').textContent = correctCount;
+
+                playCorrectSound();
+
+                const rect = btn.getBoundingClientRect();
+                for (let i = 0; i < 3; i++) {
+                    setTimeout(() => {
+                        burstEmoji('🌟', rect.left + Math.random() * rect.width, rect.top);
+                    }, i * 150);
+                }
+            } else {
+                wrongCount++;
+                btn.classList.add('wrong-answer');
+                allBtns.forEach(b => {
+                    if (b.textContent === q.answer) b.classList.add('correct-answer');
+                });
+                feedback.innerHTML = `아쉬워요!<span class="detail">${q.answerDetail}</span>`;
+                feedback.className = 'feedback wrong';
+                document.getElementById('wrongCount').textContent = wrongCount;
+
+                playWrongSound();
+            }
+
+            setTimeout(() => {
+                currentIndex++;
+                if (currentIndex < TOTAL_QUESTIONS) {
+                    showQuestion();
+                } else {
+                    showResult();
+                }
+            }, 1800);
+        }
+
+        function showResult() {
+            document.getElementById('quizArea').style.display = 'none';
+            document.getElementById('resultArea').style.display = 'block';
+            document.getElementById('progressFill').style.width = '100%';
+            document.getElementById('resultScore').textContent = `${correctCount} / ${TOTAL_QUESTIONS}`;
+
+            playFanfareSound();
+
+            const ratio = correctCount / TOTAL_QUESTIONS;
+            let stars, message;
+
+            if (ratio === 1) {
+                stars = '🌟🌟🌟🌟🌟';
+                message = '완벽해요!\n한자 박사! 🎊';
+            } else if (ratio >= 0.8) {
+                stars = '🌟🌟🌟🌟';
+                message = '아주 잘했어요!\n거의 다 맞혔어요! 💪';
+            } else if (ratio >= 0.6) {
+                stars = '🌟🌟🌟';
+                message = '잘했어요!\n조금만 더 연습해봐요 📝';
+            } else if (ratio >= 0.4) {
+                stars = '🌟🌟';
+                message = '괜찮아요!\n다시 풀어보면 더 잘할 수 있어요 🌱';
+            } else {
+                stars = '🌟';
+                message = '다시 도전해봐요!\n한자를 하나씩 외워봐요 💪';
+            }
+
+            document.getElementById('stars').textContent = stars;
+            document.getElementById('resultMessage').textContent = message;
+        }
+
+        function startQuiz() {
+            currentIndex = 0;
+            correctCount = 0;
+            wrongCount = 0;
+            questions = generateQuestions();
+
+            document.getElementById('correctCount').textContent = '0';
+            document.getElementById('wrongCount').textContent = '0';
+            document.getElementById('quizArea').style.display = 'block';
+            document.getElementById('resultArea').style.display = 'none';
+
+            showQuestion();
+        }
+
+        startQuiz();
+    </script>
+</body>
+</html>

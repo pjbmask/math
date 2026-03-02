@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>한자 퀴즈 (문제 은행)</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #e8360a 0%, #f5a623 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 24px;
+            padding: 36px 40px;
+            max-width: 620px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.18);
+            text-align: center;
+        }
+
+        /* ── 난이도 선택 화면 ── */
+        .select-area h1 { font-size: 2em; color: #333; margin-bottom: 6px; }
+        .select-area p  { color: #888; margin-bottom: 28px; font-size: 1em; }
+
+        .diff-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-bottom: 16px;
+        }
+
+        .diff-btn {
+            padding: 20px 12px;
+            border: 3px solid #eee;
+            border-radius: 18px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 1em;
+        }
+        .diff-btn .icon  { font-size: 2.2em; display: block; margin-bottom: 6px; }
+        .diff-btn .label { font-weight: bold; font-size: 1.05em; color: #333; display: block; }
+        .diff-btn .desc  { font-size: 0.8em; color: #999; display: block; margin-top: 3px; }
+
+        .diff-btn:hover            { border-color: #e8360a; background: #fff5f2; transform: translateY(-2px); }
+        .diff-btn.easy:hover       { border-color: #27ae60; background: #f0fdf4; }
+        .diff-btn.medium:hover     { border-color: #e67e22; background: #fff8ec; }
+        .diff-btn.hard:hover       { border-color: #c0392b; background: #fff0f0; }
+        .diff-btn.mixed:hover      { border-color: #8e44ad; background: #faf0ff; }
+
+        .diff-btn.easy   { grid-column: 1; }
+        .diff-btn.medium { grid-column: 2; }
+        .diff-btn.hard   { grid-column: 1; }
+        .diff-btn.mixed  { grid-column: 2; }
+
+        .count-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 6px;
+            color: #666;
+            font-size: 0.95em;
+        }
+        .count-row select {
+            padding: 6px 12px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 1em;
+            cursor: pointer;
+        }
+
+        /* ── 퀴즈 화면 ── */
+        .quiz-area { display: none; }
+
+        h1 { font-size: 1.9em; color: #333; margin-bottom: 4px; }
+        .subtitle { color: #999; font-size: 0.95em; margin-bottom: 20px; }
+
+        .score-display {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 14px;
+            font-size: 1em;
+            color: #555;
+        }
+        .score-display span {
+            background: #f5f5f5;
+            padding: 5px 14px;
+            border-radius: 20px;
+        }
+        .score-display .correct { color: #27ae60; font-weight: bold; }
+        .score-display .wrong   { color: #e74c3c; font-weight: bold; }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: #eee;
+            border-radius: 6px;
+            margin-bottom: 24px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #e8360a, #f5a623);
+            border-radius: 6px;
+            transition: width 0.4s ease;
+        }
+
+        .question-area {
+            background: #fff9f5;
+            border: 2px solid #ffc9a0;
+            border-radius: 20px;
+            padding: 26px 22px;
+            margin-bottom: 22px;
+            min-height: 140px;
+        }
+
+        .question-number { font-size: 0.85em; color: #bbb; margin-bottom: 8px; }
+
+        .hanja-char {
+            font-size: 5.5em;
+            font-weight: bold;
+            color: #222;
+            line-height: 1.1;
+            font-family: 'Batang', 'Noto Serif KR', 'UnBatang', serif;
+            margin-bottom: 6px;
+        }
+
+        .question-text {
+            font-size: 1.1em;
+            color: #555;
+            line-height: 1.5;
+            white-space: pre-line;
+        }
+
+        /* 난이도 뱃지 */
+        .diff-badge {
+            display: inline-block;
+            padding: 3px 12px;
+            border-radius: 12px;
+            font-size: 0.78em;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        .badge-easy   { background: #d4efdf; color: #27ae60; }
+        .badge-medium { background: #fdebd0; color: #e67e22; }
+        .badge-hard   { background: #fadbd8; color: #c0392b; }
+
+        .choices {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .choice-btn {
+            padding: 15px 10px;
+            font-size: 1.2em;
+            font-weight: bold;
+            border: 3px solid #e8e8e8;
+            border-radius: 15px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: #333;
+            font-family: 'Batang', 'Noto Serif KR', serif;
+            line-height: 1.3;
+        }
+        .choice-btn:hover {
+            border-color: #e8360a;
+            background: #fff5f2;
+            transform: translateY(-2px);
+        }
+        .choice-btn.correct-answer {
+            border-color: #27ae60;
+            background: #d4efdf;
+            color: #1e8449;
+            animation: pop 0.3s ease;
+        }
+        .choice-btn.wrong-answer {
+            border-color: #e74c3c;
+            background: #fadbd8;
+            color: #c0392b;
+            animation: shake 0.4s ease;
+        }
+        .choice-btn:disabled { cursor: default; transform: none; }
+
+        @keyframes pop {
+            0%   { transform: scale(1); }
+            50%  { transform: scale(1.07); }
+            100% { transform: scale(1); }
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25%       { transform: translateX(-8px); }
+            75%       { transform: translateX(8px); }
+        }
+
+        .feedback {
+            font-size: 1.1em;
+            font-weight: bold;
+            min-height: 44px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            margin-bottom: 10px;
+        }
+        .feedback.correct { color: #27ae60; }
+        .feedback.wrong   { color: #e74c3c; }
+        .feedback .detail {
+            font-size: 0.78em;
+            font-weight: normal;
+            color: #888;
+            max-width: 500px;
+            line-height: 1.4;
+        }
+
+        /* ── 결과 화면 ── */
+        .result-area { display: none; }
+        .result-area h2 { font-size: 1.9em; margin-bottom: 12px; color: #333; }
+        .result-score {
+            font-size: 4em;
+            font-weight: bold;
+            color: #e8360a;
+            margin: 12px 0;
+        }
+        .result-message {
+            font-size: 1.15em;
+            color: #666;
+            margin-bottom: 26px;
+            line-height: 1.7;
+            white-space: pre-line;
+        }
+        .stars { font-size: 2.4em; margin-bottom: 12px; }
+
+        .result-buttons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+        .retry-btn, .back-btn {
+            padding: 14px 36px;
+            font-size: 1.1em;
+            font-weight: bold;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .retry-btn {
+            color: white;
+            background: linear-gradient(135deg, #e8360a, #f5a623);
+        }
+        .back-btn {
+            color: #666;
+            background: #f0f0f0;
+        }
+        .retry-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(232, 54, 10, 0.35);
+        }
+        .back-btn:hover { transform: translateY(-2px); }
+
+        /* ── 사운드 토글 ── */
+        .sound-toggle {
+            position: fixed;
+            top: 16px; right: 16px;
+            background: rgba(255,255,255,0.92);
+            border: none;
+            border-radius: 50%;
+            width: 48px; height: 48px;
+            font-size: 1.5em;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 200;
+            transition: transform 0.2s;
+        }
+        .sound-toggle:hover { transform: scale(1.1); }
+
+        /* ── 이모지 파티클 ── */
+        .emoji-burst {
+            position: fixed;
+            font-size: 2em;
+            pointer-events: none;
+            animation: floatUp 1s ease-out forwards;
+            z-index: 100;
+        }
+        @keyframes floatUp {
+            0%   { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-120px) scale(1.5); }
+        }
+    </style>
+</head>
+<body>
+
+<button class="sound-toggle" id="soundToggle" onclick="toggleSound()" title="사운드 ON/OFF">🔊</button>
+
+<div class="container">
+
+    <!-- 난이도 선택 -->
+    <div class="select-area" id="selectArea">
+        <h1>📜 한자 퀴즈</h1>
+        <p>난이도를 선택하세요</p>
+
+        <div class="diff-buttons">
+            <button class="diff-btn easy"   onclick="startQuiz('easy')">
+                <span class="icon">🌱</span>
+                <span class="label">초급</span>
+                <span class="desc">기본 한자 · 뜻/음</span>
+            </button>
+            <button class="diff-btn medium" onclick="startQuiz('medium')">
+                <span class="icon">📚</span>
+                <span class="label">중급</span>
+                <span class="desc">한자어 · 복합어</span>
+            </button>
+            <button class="diff-btn hard"   onclick="startQuiz('hard')">
+                <span class="icon">🏆</span>
+                <span class="label">고급</span>
+                <span class="desc">사자성어 · 고전</span>
+            </button>
+            <button class="diff-btn mixed"  onclick="startQuiz('mixed')">
+                <span class="icon">🎲</span>
+                <span class="label">혼합</span>
+                <span class="desc">초·중·고급 섞기</span>
+            </button>
+        </div>
+
+        <div class="count-row">
+            문제 수:
+            <select id="countSelect">
+                <option value="5">5문제</option>
+                <option value="10" selected>10문제</option>
+                <option value="15">15문제</option>
+                <option value="20">20문제</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- 퀴즈 진행 -->
+    <div class="quiz-area" id="quizArea">
+        <h1 id="quizTitle">📜 한자 퀴즈</h1>
+        <p class="subtitle" id="quizSubtitle"></p>
+
+        <div class="score-display">
+            <span>⭕ 맞힌 수: <span class="correct" id="correctCount">0</span></span>
+            <span>❌ 틀린 수: <span class="wrong" id="wrongCount">0</span></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill" style="width:0%"></div>
+        </div>
+
+        <div class="question-area">
+            <div class="question-number" id="questionNumber">문제 1 / 10</div>
+            <div id="diffBadge"></div>
+            <div class="hanja-char" id="hanjaChar"></div>
+            <div class="question-text" id="questionText"></div>
+        </div>
+
+        <div class="choices" id="choices"></div>
+        <div class="feedback" id="feedback"></div>
+    </div>
+
+    <!-- 결과 -->
+    <div class="result-area" id="resultArea">
+        <h2>📜 퀴즈 완료!</h2>
+        <div class="stars"   id="stars"></div>
+        <div class="result-score"   id="resultScore"></div>
+        <div class="result-message" id="resultMessage"></div>
+        <div class="result-buttons">
+            <button class="retry-btn" onclick="retryQuiz()">다시 풀기 🔄</button>
+            <button class="back-btn"  onclick="goSelect()">난이도 선택 🏠</button>
+        </div>
+    </div>
+
+</div>
+
+<script src="question_bank_hanja.js"></script>
+<script>
+    // =============================================
+    //  사운드 (music 폴더)
+    // =============================================
+    let soundEnabled = true;
+
+    const sndCorrect = new Audio('music/correct.mp3');
+    const sndWrong   = new Audio('music/wrong.mp3');
+    sndCorrect.volume = 0.7;
+    sndWrong.volume   = 0.7;
+
+    function playCorrect() {
+        if (!soundEnabled) return;
+        sndCorrect.currentTime = 0;
+        sndCorrect.play().catch(() => {});
+    }
+    function playWrong() {
+        if (!soundEnabled) return;
+        sndWrong.currentTime = 0;
+        sndWrong.play().catch(() => {});
+    }
+    function toggleSound() {
+        soundEnabled = !soundEnabled;
+        document.getElementById('soundToggle').textContent = soundEnabled ? '🔊' : '🔇';
+    }
+
+    // =============================================
+    //  퀴즈 상태
+    // =============================================
+    let questions    = [];
+    let currentIndex = 0;
+    let correctCount = 0;
+    let wrongCount   = 0;
+    let currentDiff  = 'easy';
+    let totalCount   = 10;
+
+    const DIFF_LABEL = { easy: '초급', medium: '중급', hard: '고급', mixed: '혼합' };
+    const DIFF_ICON  = { easy: '🌱', medium: '📚', hard: '🏆', mixed: '🎲' };
+    const BADGE_CLASS = { easy: 'badge-easy', medium: 'badge-medium', hard: 'badge-hard' };
+
+    // =============================================
+    //  퀴즈 시작
+    // =============================================
+    function startQuiz(diff) {
+        currentDiff = diff;
+        totalCount  = parseInt(document.getElementById('countSelect').value);
+
+        if (diff === 'mixed') {
+            // 혼합: 비율에 맞게
+            const e = Math.round(totalCount * 0.4);
+            const m = Math.round(totalCount * 0.3);
+            const h = totalCount - e - m;
+            questions = pickHanjaMixed({ easy: e, medium: m, hard: h });
+        } else {
+            questions = pickHanjaQuestions({ difficulty: diff, count: totalCount });
+        }
+
+        // 문제가 부족하면 가능한 만큼
+        totalCount = questions.length;
+
+        currentIndex = 0;
+        correctCount = 0;
+        wrongCount   = 0;
+
+        document.getElementById('selectArea').style.display = 'none';
+        document.getElementById('resultArea').style.display = 'none';
+        document.getElementById('quizArea').style.display   = 'block';
+
+        const label = DIFF_LABEL[diff];
+        const icon  = DIFF_ICON[diff];
+        document.getElementById('quizTitle').textContent    = `${icon} 한자 퀴즈`;
+        document.getElementById('quizSubtitle').textContent = `${label} · ${totalCount}문제`;
+
+        document.getElementById('correctCount').textContent = '0';
+        document.getElementById('wrongCount').textContent   = '0';
+
+        showQuestion();
+    }
+
+    // =============================================
+    //  문제 표시
+    // =============================================
+    function showQuestion() {
+        const q = questions[currentIndex];
+
+        document.getElementById('questionNumber').textContent =
+            `문제 ${currentIndex + 1} / ${totalCount}`;
+        document.getElementById('progressFill').style.width =
+            `${(currentIndex / totalCount) * 100}%`;
+
+        // 난이도 뱃지
+        const badgeEl = document.getElementById('diffBadge');
+        const bc = BADGE_CLASS[q.difficulty] || '';
+        const bl = DIFF_LABEL[q.difficulty]  || '';
+        badgeEl.innerHTML = `<span class="diff-badge ${bc}">${bl}</span>`;
+
+        // 한자 / 문제 텍스트 분리
+        const hanjaEl = document.getElementById('hanjaChar');
+        const textEl  = document.getElementById('questionText');
+
+        if (q.hanja) {
+            hanjaEl.textContent = q.hanja;
+            hanjaEl.style.display = 'block';
+            // text에서 hanja가 첫 줄이면 제거해 중복 방지
+            const lines = q.text.split('\n');
+            const rest  = lines[0].trim() === q.hanja ? lines.slice(1).join('\n').trim() : q.text;
+            textEl.textContent = rest;
+        } else {
+            hanjaEl.style.display = 'none';
+            textEl.textContent = q.text;
+        }
+
+        document.getElementById('feedback').innerHTML = '';
+        document.getElementById('feedback').className = 'feedback';
+
+        const choicesDiv = document.getElementById('choices');
+        choicesDiv.innerHTML = '';
+        q.choices.forEach(c => {
+            const btn = document.createElement('button');
+            btn.className   = 'choice-btn';
+            btn.textContent = c;
+            btn.addEventListener('click', (e) => selectAnswer(c, btn, e));
+            choicesDiv.appendChild(btn);
+        });
+    }
+
+    // =============================================
+    //  정답 선택
+    // =============================================
+    function selectAnswer(selected, btn, event) {
+        const q       = questions[currentIndex];
+        const allBtns = document.querySelectorAll('.choice-btn');
+        allBtns.forEach(b => b.disabled = true);
+
+        const feedback = document.getElementById('feedback');
+
+        if (selected === q.choices[q.answer]) {
+            correctCount++;
+            btn.classList.add('correct-answer');
+            feedback.innerHTML = `정답! 👏<span class="detail">${q.detail}</span>`;
+            feedback.className = 'feedback correct';
+            document.getElementById('correctCount').textContent = correctCount;
+
+            playCorrect();
+
+            // 이모지 파티클
+            const rect = btn.getBoundingClientRect();
+            ['🌟','✨','🎉'].forEach((em, i) => {
+                setTimeout(() => burstEmoji(em, rect.left + Math.random() * rect.width, rect.top), i * 120);
+            });
+        } else {
+            wrongCount++;
+            btn.classList.add('wrong-answer');
+            // 정답 버튼 강조
+            allBtns.forEach(b => {
+                if (b.textContent === q.choices[q.answer]) b.classList.add('correct-answer');
+            });
+            feedback.innerHTML = `아쉬워요!<span class="detail">${q.detail}</span>`;
+            feedback.className = 'feedback wrong';
+            document.getElementById('wrongCount').textContent = wrongCount;
+
+            playWrong();
+        }
+
+        setTimeout(() => {
+            currentIndex++;
+            if (currentIndex < totalCount) {
+                showQuestion();
+            } else {
+                showResult();
+            }
+        }, 1900);
+    }
+
+    // =============================================
+    //  결과 화면
+    // =============================================
+    function showResult() {
+        document.getElementById('quizArea').style.display   = 'none';
+        document.getElementById('resultArea').style.display = 'block';
+        document.getElementById('progressFill').style.width = '100%';
+        document.getElementById('resultScore').textContent  = `${correctCount} / ${totalCount}`;
+
+        const ratio = correctCount / totalCount;
+        let stars, message;
+
+        if (ratio === 1) {
+            stars   = '🌟🌟🌟🌟🌟';
+            message = '완벽해요!\n한자 박사! 🎊';
+        } else if (ratio >= 0.8) {
+            stars   = '🌟🌟🌟🌟';
+            message = '아주 잘했어요!\n거의 다 맞혔어요! 💪';
+        } else if (ratio >= 0.6) {
+            stars   = '🌟🌟🌟';
+            message = '잘했어요!\n조금만 더 연습해봐요 📝';
+        } else if (ratio >= 0.4) {
+            stars   = '🌟🌟';
+            message = '괜찮아요!\n다시 풀면 더 잘할 수 있어요 🌱';
+        } else {
+            stars   = '🌟';
+            message = '다시 도전해봐요!\n한자를 하나씩 외워봐요 💪';
+        }
+
+        document.getElementById('stars').textContent         = stars;
+        document.getElementById('resultMessage').textContent = message;
+    }
+
+    function retryQuiz() {
+        startQuiz(currentDiff);
+    }
+
+    function goSelect() {
+        document.getElementById('resultArea').style.display = 'none';
+        document.getElementById('quizArea').style.display   = 'none';
+        document.getElementById('selectArea').style.display = 'block';
+    }
+
+    // =============================================
+    //  이모지 파티클
+    // =============================================
+    function burstEmoji(emoji, x, y) {
+        const el = document.createElement('div');
+        el.className   = 'emoji-burst';
+        el.textContent = emoji;
+        el.style.left  = x + 'px';
+        el.style.top   = y + 'px';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 1000);
+    }
+</script>
+</body>
+</html>

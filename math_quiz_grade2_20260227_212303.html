@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2학년 수학 퀴즈</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 24px;
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+
+        h1 { font-size: 2em; color: #333; margin-bottom: 8px; }
+        .subtitle { color: #888; font-size: 1em; margin-bottom: 24px; }
+
+        .score-display {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            font-size: 1.05em;
+            color: #555;
+        }
+
+        .score-display span {
+            background: #f0f0f0;
+            padding: 6px 16px;
+            border-radius: 20px;
+        }
+
+        .score-display .correct { color: #2ecc71; font-weight: bold; }
+        .score-display .wrong { color: #e74c3c; font-weight: bold; }
+
+        .progress-bar {
+            width: 100%;
+            height: 14px;
+            background: #eee;
+            border-radius: 7px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #11998e, #38ef7d);
+            border-radius: 7px;
+            transition: width 0.4s ease;
+        }
+
+        .question-area {
+            background: #f0faf5;
+            border-radius: 16px;
+            padding: 32px 24px;
+            margin-bottom: 24px;
+        }
+
+        .question-number { font-size: 0.9em; color: #999; margin-bottom: 12px; }
+
+        .question-text {
+            font-size: 2.2em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 8px;
+            letter-spacing: 3px;
+        }
+
+        .question-hint { font-size: 0.95em; color: #aaa; margin-top: 8px; }
+
+        .choices {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .choice-btn {
+            padding: 18px;
+            font-size: 1.5em;
+            font-weight: bold;
+            border: 3px solid #e0e0e0;
+            border-radius: 14px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: #333;
+        }
+
+        .choice-btn:hover {
+            border-color: #11998e;
+            background: #e8f8f5;
+            transform: translateY(-2px);
+        }
+
+        .choice-btn.correct-answer {
+            border-color: #2ecc71;
+            background: #d4efdf;
+            color: #27ae60;
+            animation: pop 0.3s ease;
+        }
+
+        .choice-btn.wrong-answer {
+            border-color: #e74c3c;
+            background: #fadbd8;
+            color: #c0392b;
+            animation: shake 0.4s ease;
+        }
+
+        .choice-btn:disabled { cursor: default; transform: none; }
+
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+
+        .feedback {
+            font-size: 1.3em;
+            font-weight: bold;
+            min-height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 16px;
+        }
+
+        .feedback.correct { color: #2ecc71; }
+        .feedback.wrong { color: #e74c3c; }
+
+        .result-area { display: none; }
+        .result-area h2 { font-size: 2em; margin-bottom: 16px; color: #333; }
+
+        .result-score {
+            font-size: 4em;
+            font-weight: bold;
+            color: #11998e;
+            margin: 20px 0;
+        }
+
+        .result-message {
+            font-size: 1.2em;
+            color: #666;
+            margin-bottom: 30px;
+            line-height: 1.6;
+            white-space: pre-line;
+        }
+
+        .stars { font-size: 2.5em; margin-bottom: 20px; }
+
+        .retry-btn {
+            padding: 16px 48px;
+            font-size: 1.2em;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(135deg, #11998e, #38ef7d);
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .retry-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(17, 153, 142, 0.4);
+        }
+
+        .sound-toggle {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            background: rgba(255,255,255,0.9);
+            border: none;
+            border-radius: 50%;
+            width: 48px;
+            height: 48px;
+            font-size: 1.5em;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 200;
+            transition: transform 0.2s;
+        }
+
+        .sound-toggle:hover { transform: scale(1.1); }
+
+        .emoji-burst {
+            position: fixed;
+            font-size: 2em;
+            pointer-events: none;
+            animation: floatUp 1s ease-out forwards;
+            z-index: 100;
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-120px) scale(1.5); }
+        }
+    </style>
+</head>
+<body>
+
+    <button class="sound-toggle" id="soundToggle" onclick="toggleSound()" title="사운드 ON/OFF">🔊</button>
+
+    <div class="container">
+        <div class="quiz-area" id="quizArea">
+            <h1>🧮 수학 퀴즈</h1>
+            <p class="subtitle">초등학교 2학년</p>
+
+            <div class="score-display">
+                <span>⭕ 맞힌 수: <span class="correct" id="correctCount">0</span></span>
+                <span>❌ 틀린 수: <span class="wrong" id="wrongCount">0</span></span>
+            </div>
+
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+            </div>
+
+            <div class="question-area">
+                <div class="question-number" id="questionNumber">문제 1 / 7</div>
+                <div class="question-text" id="questionText"></div>
+                <div class="question-hint" id="questionHint"></div>
+            </div>
+
+            <div class="choices" id="choices"></div>
+            <div class="feedback" id="feedback"></div>
+        </div>
+
+        <div class="result-area" id="resultArea">
+            <h2>🎉 퀴즈 완료!</h2>
+            <div class="stars" id="stars"></div>
+            <div class="result-score" id="resultScore">0 / 7</div>
+            <div class="result-message" id="resultMessage"></div>
+            <button class="retry-btn" onclick="startQuiz()">다시 풀기 🔄</button>
+        </div>
+    </div>
+
+    <script>
+        // =============================================
+        //  사운드 시스템 (Web Audio API)
+        // =============================================
+        let audioCtx = null;
+        let soundEnabled = true;
+
+        function getAudioCtx() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            return audioCtx;
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundToggle').textContent = soundEnabled ? '🔊' : '🔇';
+        }
+
+        function playCorrectSound() {
+            if (!soundEnabled) return;
+            const ctx = getAudioCtx();
+            const now = ctx.currentTime;
+            const notes = [523.25, 659.25, 783.99];
+            const durations = [0.12, 0.12, 0.25];
+            let t = now;
+            notes.forEach((freq, i) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0, t);
+                gain.gain.linearRampToValueAtTime(0.35, t + 0.02);
+                gain.gain.linearRampToValueAtTime(0.3, t + durations[i] * 0.6);
+                gain.gain.linearRampToValueAtTime(0, t + durations[i]);
+                const osc2 = ctx.createOscillator();
+                const gain2 = ctx.createGain();
+                osc2.type = 'triangle';
+                osc2.frequency.value = freq * 2;
+                gain2.gain.setValueAtTime(0, t);
+                gain2.gain.linearRampToValueAtTime(0.08, t + 0.02);
+                gain2.gain.linearRampToValueAtTime(0, t + durations[i]);
+                osc.connect(gain).connect(ctx.destination);
+                osc2.connect(gain2).connect(ctx.destination);
+                osc.start(t); osc.stop(t + durations[i] + 0.05);
+                osc2.start(t); osc2.stop(t + durations[i] + 0.05);
+                t += durations[i];
+            });
+        }
+
+        function playWrongSound() {
+            if (!soundEnabled) return;
+            const ctx = getAudioCtx();
+            const now = ctx.currentTime;
+            const osc1 = ctx.createOscillator();
+            const gain1 = ctx.createGain();
+            osc1.type = 'square';
+            osc1.frequency.setValueAtTime(300, now);
+            osc1.frequency.linearRampToValueAtTime(200, now + 0.15);
+            gain1.gain.setValueAtTime(0, now);
+            gain1.gain.linearRampToValueAtTime(0.2, now + 0.02);
+            gain1.gain.linearRampToValueAtTime(0, now + 0.18);
+            osc1.connect(gain1).connect(ctx.destination);
+            osc1.start(now); osc1.stop(now + 0.2);
+            const osc2 = ctx.createOscillator();
+            const gain2 = ctx.createGain();
+            osc2.type = 'square';
+            osc2.frequency.setValueAtTime(250, now + 0.2);
+            osc2.frequency.linearRampToValueAtTime(150, now + 0.4);
+            gain2.gain.setValueAtTime(0, now + 0.2);
+            gain2.gain.linearRampToValueAtTime(0.2, now + 0.22);
+            gain2.gain.linearRampToValueAtTime(0, now + 0.42);
+            osc2.connect(gain2).connect(ctx.destination);
+            osc2.start(now + 0.2); osc2.stop(now + 0.45);
+        }
+
+        function playFanfareSound() {
+            if (!soundEnabled) return;
+            const ctx = getAudioCtx();
+            const now = ctx.currentTime;
+            const notes = [523.25, 659.25, 783.99, 1046.50];
+            const durations = [0.15, 0.15, 0.15, 0.4];
+            let t = now;
+            notes.forEach((freq, i) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0, t);
+                gain.gain.linearRampToValueAtTime(0.3, t + 0.02);
+                gain.gain.linearRampToValueAtTime(0.25, t + durations[i] * 0.5);
+                gain.gain.linearRampToValueAtTime(0, t + durations[i]);
+                const osc2 = ctx.createOscillator();
+                const gain2 = ctx.createGain();
+                osc2.type = 'triangle';
+                osc2.frequency.value = freq * 1.5;
+                gain2.gain.setValueAtTime(0, t);
+                gain2.gain.linearRampToValueAtTime(0.1, t + 0.02);
+                gain2.gain.linearRampToValueAtTime(0, t + durations[i]);
+                osc.connect(gain).connect(ctx.destination);
+                osc2.connect(gain2).connect(ctx.destination);
+                osc.start(t); osc.stop(t + durations[i] + 0.1);
+                osc2.start(t); osc2.stop(t + durations[i] + 0.1);
+                t += durations[i];
+            });
+        }
+
+        // =============================================
+        //  퀴즈 로직 (2학년 수준)
+        // =============================================
+        const TOTAL_QUESTIONS = 7;
+        let questions = [];
+        let currentIndex = 0;
+        let correctCount = 0;
+        let wrongCount = 0;
+
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function shuffle(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function makeChoices(answer, min, max) {
+            const choices = new Set([answer]);
+            while (choices.size < 4) {
+                let c = randInt(min, max);
+                if (c !== answer) choices.add(c);
+            }
+            return shuffle([...choices]);
+        }
+
+        // 두 자리 + 한 자리 (받아올림 없음)
+        function add2digit1digit() {
+            const a = randInt(11, 80);
+            const b = randInt(1, 9 - (a % 10));
+            const ans = a + b;
+            return { text: `${a} + ${b} = ?`, hint: '더하기', answer: ans, choices: makeChoices(ans, ans - 5, ans + 5) };
+        }
+
+        // 두 자리 + 두 자리
+        function add2digit2digit() {
+            const a = randInt(10, 50);
+            const b = randInt(10, 49);
+            const ans = a + b;
+            return { text: `${a} + ${b} = ?`, hint: '더하기', answer: ans, choices: makeChoices(ans, Math.max(ans - 8, 20), Math.min(ans + 8, 99)) };
+        }
+
+        // 두 자리 - 한 자리
+        function sub2digit1digit() {
+            const b = randInt(1, 9);
+            const a = randInt(b + 10, 90);
+            const ans = a - b;
+            return { text: `${a} - ${b} = ?`, hint: '빼기', answer: ans, choices: makeChoices(ans, Math.max(ans - 5, 1), ans + 5) };
+        }
+
+        // 두 자리 - 두 자리
+        function sub2digit2digit() {
+            const b = randInt(10, 40);
+            const a = randInt(b + 10, 90);
+            const ans = a - b;
+            return { text: `${a} - ${b} = ?`, hint: '빼기', answer: ans, choices: makeChoices(ans, Math.max(ans - 8, 1), ans + 8) };
+        }
+
+        // 구구단 (2~5단)
+        function multiplication() {
+            const a = randInt(2, 5);
+            const b = randInt(2, 9);
+            const ans = a * b;
+            return { text: `${a} × ${b} = ?`, hint: '곱하기 (구구단)', answer: ans, choices: makeChoices(ans, Math.max(ans - 6, 2), ans + 6) };
+        }
+
+        // 빈칸 곱셈: a × ☐ = c
+        function missingMultiplier() {
+            const a = randInt(2, 5);
+            const ans = randInt(2, 9);
+            const c = a * ans;
+            return { text: `${a} × ☐ = ${c}`, hint: '빈칸에 들어갈 수는?', answer: ans, choices: makeChoices(ans, 1, 9) };
+        }
+
+        // 세 수의 덧셈/뺄셈
+        function threeNumbers() {
+            const a = randInt(10, 30);
+            const b = randInt(5, 20);
+            const c = randInt(1, 10);
+            if (Math.random() < 0.5) {
+                const ans = a + b - c;
+                return { text: `${a} + ${b} - ${c} = ?`, hint: '차례대로 계산하세요', answer: ans, choices: makeChoices(ans, Math.max(ans - 6, 1), ans + 6) };
+            } else {
+                const ans = a + b + c;
+                return { text: `${a} + ${b} + ${c} = ?`, hint: '차례대로 계산하세요', answer: ans, choices: makeChoices(ans, Math.max(ans - 6, 10), ans + 6) };
+            }
+        }
+
+        function generateQuestions() {
+            const generators = [
+                add2digit2digit,
+                sub2digit1digit,
+                sub2digit2digit,
+                multiplication,
+                multiplication,
+                missingMultiplier,
+                threeNumbers
+            ];
+            return shuffle(generators).map(fn => fn());
+        }
+
+        function burstEmoji(emoji, x, y) {
+            const el = document.createElement('div');
+            el.className = 'emoji-burst';
+            el.textContent = emoji;
+            el.style.left = x + 'px';
+            el.style.top = y + 'px';
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 1000);
+        }
+
+        function showQuestion() {
+            const q = questions[currentIndex];
+            document.getElementById('questionNumber').textContent = `문제 ${currentIndex + 1} / ${TOTAL_QUESTIONS}`;
+            document.getElementById('questionText').textContent = q.text;
+            document.getElementById('questionHint').textContent = q.hint;
+            document.getElementById('feedback').textContent = '';
+            document.getElementById('feedback').className = 'feedback';
+            document.getElementById('progressFill').style.width = `${(currentIndex / TOTAL_QUESTIONS) * 100}%`;
+
+            const choicesDiv = document.getElementById('choices');
+            choicesDiv.innerHTML = '';
+            q.choices.forEach(c => {
+                const btn = document.createElement('button');
+                btn.className = 'choice-btn';
+                btn.textContent = c;
+                btn.addEventListener('click', (e) => selectAnswer(c, btn, e));
+                choicesDiv.appendChild(btn);
+            });
+        }
+
+        function selectAnswer(selected, btn, event) {
+            const q = questions[currentIndex];
+            const allBtns = document.querySelectorAll('.choice-btn');
+            allBtns.forEach(b => b.disabled = true);
+
+            const feedback = document.getElementById('feedback');
+
+            if (selected === q.answer) {
+                correctCount++;
+                btn.classList.add('correct-answer');
+                feedback.textContent = '정답이에요! 👏';
+                feedback.className = 'feedback correct';
+                document.getElementById('correctCount').textContent = correctCount;
+                playCorrectSound();
+
+                const rect = btn.getBoundingClientRect();
+                for (let i = 0; i < 3; i++) {
+                    setTimeout(() => {
+                        burstEmoji('⭐', rect.left + Math.random() * rect.width, rect.top);
+                    }, i * 150);
+                }
+            } else {
+                wrongCount++;
+                btn.classList.add('wrong-answer');
+                allBtns.forEach(b => {
+                    if (parseInt(b.textContent) === q.answer) b.classList.add('correct-answer');
+                });
+                feedback.textContent = `아쉬워요! 정답은 ${q.answer}이에요`;
+                feedback.className = 'feedback wrong';
+                document.getElementById('wrongCount').textContent = wrongCount;
+                playWrongSound();
+            }
+
+            setTimeout(() => {
+                currentIndex++;
+                if (currentIndex < TOTAL_QUESTIONS) {
+                    showQuestion();
+                } else {
+                    showResult();
+                }
+            }, 1200);
+        }
+
+        function showResult() {
+            document.getElementById('quizArea').style.display = 'none';
+            document.getElementById('resultArea').style.display = 'block';
+            document.getElementById('progressFill').style.width = '100%';
+            document.getElementById('resultScore').textContent = `${correctCount} / ${TOTAL_QUESTIONS}`;
+
+            playFanfareSound();
+
+            const ratio = correctCount / TOTAL_QUESTIONS;
+            let stars, message;
+
+            if (ratio === 1) {
+                stars = '⭐⭐⭐⭐⭐';
+                message = '와! 완벽해요!\n수학 천재예요! 🎊';
+            } else if (ratio >= 0.8) {
+                stars = '⭐⭐⭐⭐';
+                message = '아주 잘했어요!\n조금만 더 연습하면 완벽! 💪';
+            } else if (ratio >= 0.6) {
+                stars = '⭐⭐⭐';
+                message = '잘했어요!\n틀린 문제를 다시 풀어봐요 📝';
+            } else if (ratio >= 0.4) {
+                stars = '⭐⭐';
+                message = '괜찮아요!\n연습하면 더 잘할 수 있어요 🌱';
+            } else {
+                stars = '⭐';
+                message = '다시 도전해봐요!\n연습하면 점점 잘하게 돼요 💪';
+            }
+
+            document.getElementById('stars').textContent = stars;
+            document.getElementById('resultMessage').textContent = message;
+        }
+
+        function startQuiz() {
+            currentIndex = 0;
+            correctCount = 0;
+            wrongCount = 0;
+            questions = generateQuestions();
+
+            document.getElementById('correctCount').textContent = '0';
+            document.getElementById('wrongCount').textContent = '0';
+            document.getElementById('quizArea').style.display = 'block';
+            document.getElementById('resultArea').style.display = 'none';
+
+            showQuestion();
+        }
+
+        startQuiz();
+    </script>
+</body>
+</html>

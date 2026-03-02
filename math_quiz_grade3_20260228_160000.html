@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3학년 수학 퀴즈</title>
+    <script src="question_bank_math_grade3.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', 'Malgun Gothic', sans-serif;
+            background: linear-gradient(135deg, #4776e6 0%, #8e54e9 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 24px;
+            padding: 32px;
+            max-width: 640px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+        }
+
+        /* ── 필터 패널 ── */
+        .filter-panel {
+            margin-bottom: 24px;
+        }
+
+        .filter-panel h3 {
+            font-size: 0.85em;
+            color: #999;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .filter-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .filter-btn {
+            padding: 6px 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 20px;
+            background: white;
+            font-size: 0.9em;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #555;
+        }
+
+        .filter-btn:hover { border-color: #8e54e9; color: #8e54e9; }
+        .filter-btn.active {
+            background: #8e54e9;
+            border-color: #8e54e9;
+            color: white;
+            font-weight: bold;
+        }
+
+        .count-badge {
+            font-size: 0.85em;
+            color: #888;
+            margin-left: 4px;
+        }
+
+        .start-btn {
+            width: 100%;
+            padding: 14px;
+            font-size: 1.1em;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(135deg, #4776e6, #8e54e9);
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            margin-top: 8px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .start-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(142, 84, 233, 0.4);
+        }
+
+        /* ── 퀴즈 영역 ── */
+        .quiz-area { display: none; }
+
+        h1 { font-size: 1.8em; color: #333; text-align: center; margin-bottom: 4px; }
+        .subtitle { color: #888; font-size: 0.95em; text-align: center; margin-bottom: 20px; }
+
+        .score-display {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 14px;
+            font-size: 1em;
+            color: #555;
+        }
+
+        .score-display span {
+            background: #f5f5f5;
+            padding: 5px 14px;
+            border-radius: 20px;
+        }
+
+        .score-display .correct { color: #2ecc71; font-weight: bold; }
+        .score-display .wrong   { color: #e74c3c; font-weight: bold; }
+
+        .progress-bar {
+            width: 100%;
+            height: 12px;
+            background: #eee;
+            border-radius: 6px;
+            margin-bottom: 24px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4776e6, #8e54e9);
+            border-radius: 6px;
+            transition: width 0.4s ease;
+        }
+
+        /* 카테고리 배지 */
+        .category-badge {
+            display: inline-block;
+            padding: 3px 12px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .cat-addition     { background: #fef3c7; color: #d97706; }
+        .cat-subtraction  { background: #fee2e2; color: #dc2626; }
+        .cat-multiplication { background: #d1fae5; color: #059669; }
+        .cat-division     { background: #dbeafe; color: #2563eb; }
+        .cat-fractions    { background: #ede9fe; color: #7c3aed; }
+        .cat-measurement  { background: #fce7f3; color: #db2777; }
+
+        .diff-badge {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 10px;
+            font-size: 0.75em;
+            margin-left: 6px;
+        }
+
+        .diff-easy   { background: #d1fae5; color: #059669; }
+        .diff-medium { background: #fef3c7; color: #d97706; }
+        .diff-hard   { background: #fee2e2; color: #dc2626; }
+
+        .question-area {
+            background: #f8f7ff;
+            border-radius: 18px;
+            padding: 28px 24px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .question-number { font-size: 0.85em; color: #999; margin-bottom: 10px; }
+
+        .question-text {
+            font-size: 2em;
+            font-weight: bold;
+            color: #333;
+            white-space: pre-line;
+            line-height: 1.4;
+        }
+
+        .choices {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .choice-btn {
+            padding: 16px;
+            font-size: 1.3em;
+            font-weight: bold;
+            border: 2px solid #e0e0e0;
+            border-radius: 14px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: #333;
+            white-space: pre-line;
+            line-height: 1.3;
+        }
+
+        .choice-btn:hover {
+            border-color: #8e54e9;
+            background: #f5f0ff;
+            transform: translateY(-2px);
+        }
+
+        .choice-btn.correct-answer {
+            border-color: #2ecc71;
+            background: #d4efdf;
+            color: #27ae60;
+            animation: pop 0.3s ease;
+        }
+
+        .choice-btn.wrong-answer {
+            border-color: #e74c3c;
+            background: #fadbd8;
+            color: #c0392b;
+            animation: shake 0.4s ease;
+        }
+
+        .choice-btn.show-correct {
+            border-color: #2ecc71;
+            background: #d4efdf;
+            color: #27ae60;
+        }
+
+        .choice-btn:disabled { cursor: default; transform: none; }
+
+        @keyframes pop {
+            0%   { transform: scale(1); }
+            50%  { transform: scale(1.07); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25%       { transform: translateX(-8px); }
+            75%       { transform: translateX(8px); }
+        }
+
+        /* 피드백 */
+        .feedback {
+            font-size: 1.1em;
+            font-weight: bold;
+            min-height: 48px;
+            border-radius: 10px;
+            padding: 10px 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 8px;
+            transition: opacity 0.2s;
+        }
+
+        .feedback.correct { background: #d4efdf; color: #27ae60; }
+        .feedback.wrong   { background: #fadbd8; color: #c0392b; }
+        .feedback.hidden  { opacity: 0; }
+
+        .feedback-detail {
+            font-size: 0.85em;
+            font-weight: normal;
+            margin-top: 4px;
+            color: #555;
+        }
+
+        /* 결과 화면 */
+        .result-area { display: none; text-align: center; }
+        .result-area h2 { font-size: 1.8em; margin-bottom: 12px; color: #333; }
+
+        .result-score {
+            font-size: 4em;
+            font-weight: bold;
+            background: linear-gradient(135deg, #4776e6, #8e54e9);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin: 16px 0;
+        }
+
+        .result-message {
+            font-size: 1.1em;
+            color: #666;
+            margin-bottom: 24px;
+            line-height: 1.7;
+            white-space: pre-line;
+        }
+
+        .stars { font-size: 2.2em; margin-bottom: 12px; }
+
+        .wrong-list {
+            text-align: left;
+            background: #fff8f8;
+            border-radius: 14px;
+            padding: 16px 20px;
+            margin-bottom: 20px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .wrong-list h4 { color: #e74c3c; margin-bottom: 10px; font-size: 0.95em; }
+
+        .wrong-item {
+            font-size: 0.88em;
+            color: #555;
+            padding: 5px 0;
+            border-bottom: 1px solid #f0e0e0;
+        }
+
+        .wrong-item:last-child { border-bottom: none; }
+        .wrong-item strong { color: #333; }
+
+        .result-btns {
+            display: flex;
+            gap: 12px;
+        }
+
+        .retry-btn, .back-btn {
+            flex: 1;
+            padding: 14px;
+            font-size: 1em;
+            font-weight: bold;
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .retry-btn {
+            color: white;
+            background: linear-gradient(135deg, #4776e6, #8e54e9);
+        }
+
+        .back-btn {
+            color: #666;
+            background: #f0f0f0;
+        }
+
+        .retry-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(142,84,233,0.35); }
+        .back-btn:hover  { transform: translateY(-2px); }
+
+        /* 사운드 토글 */
+        .sound-toggle {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            background: rgba(255,255,255,0.9);
+            border: none;
+            border-radius: 50%;
+            width: 46px;
+            height: 46px;
+            font-size: 1.4em;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 200;
+            transition: transform 0.2s;
+        }
+        .sound-toggle:hover { transform: scale(1.1); }
+
+        /* 이모지 버스트 */
+        .emoji-burst {
+            position: fixed;
+            font-size: 2em;
+            pointer-events: none;
+            animation: floatUp 1s ease-out forwards;
+            z-index: 100;
+        }
+        @keyframes floatUp {
+            0%   { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-120px) scale(1.5); }
+        }
+
+        /* 반응형 */
+        @media (max-width: 480px) {
+            .container { padding: 20px 16px; }
+            .question-text { font-size: 1.6em; }
+            .choice-btn { font-size: 1.1em; padding: 12px; }
+        }
+    </style>
+</head>
+<body>
+
+<button class="sound-toggle" id="soundToggle" onclick="toggleSound()" title="사운드 ON/OFF">🔊</button>
+
+<div class="container">
+
+    <!-- ── 설정 화면 ── -->
+    <div class="filter-panel" id="filterPanel">
+        <h1 style="margin-bottom:4px">🧮 3학년 수학 퀴즈</h1>
+        <p style="color:#888;text-align:center;margin-bottom:24px;font-size:0.95em">초등학교 3학년 · 110문제 은행</p>
+
+        <h3>카테고리 선택</h3>
+        <div class="filter-row" id="categoryFilters">
+            <button class="filter-btn active" data-cat="" onclick="setCategory(this, '')">전체</button>
+            <button class="filter-btn" data-cat="addition"        onclick="setCategory(this, 'addition')">덧셈 <span class="count-badge">20</span></button>
+            <button class="filter-btn" data-cat="subtraction"     onclick="setCategory(this, 'subtraction')">뺄셈 <span class="count-badge">20</span></button>
+            <button class="filter-btn" data-cat="multiplication"  onclick="setCategory(this, 'multiplication')">곱셈 <span class="count-badge">20</span></button>
+            <button class="filter-btn" data-cat="division"        onclick="setCategory(this, 'division')">나눗셈 <span class="count-badge">20</span></button>
+            <button class="filter-btn" data-cat="fractions"       onclick="setCategory(this, 'fractions')">분수·소수 <span class="count-badge">15</span></button>
+            <button class="filter-btn" data-cat="measurement"     onclick="setCategory(this, 'measurement')">측정 <span class="count-badge">15</span></button>
+        </div>
+
+        <h3>난이도 선택</h3>
+        <div class="filter-row" id="diffFilters">
+            <button class="filter-btn active" data-diff="" onclick="setDifficulty(this, '')">전체</button>
+            <button class="filter-btn" data-diff="easy"   onclick="setDifficulty(this, 'easy')">쉬움 ⭐</button>
+            <button class="filter-btn" data-diff="medium" onclick="setDifficulty(this, 'medium')">보통 ⭐⭐</button>
+            <button class="filter-btn" data-diff="hard"   onclick="setDifficulty(this, 'hard')">어려움 ⭐⭐⭐</button>
+        </div>
+
+        <h3>문제 수</h3>
+        <div class="filter-row" id="countFilters">
+            <button class="filter-btn" data-count="5"  onclick="setCount(this, 5)">5문제</button>
+            <button class="filter-btn active" data-count="10" onclick="setCount(this, 10)">10문제</button>
+            <button class="filter-btn" data-count="15" onclick="setCount(this, 15)">15문제</button>
+            <button class="filter-btn" data-count="20" onclick="setCount(this, 20)">20문제</button>
+        </div>
+
+        <button class="start-btn" onclick="startQuiz()">퀴즈 시작! 🚀</button>
+    </div>
+
+    <!-- ── 퀴즈 화면 ── -->
+    <div class="quiz-area" id="quizArea">
+        <h1>🧮 수학 퀴즈</h1>
+        <p class="subtitle" id="quizSubtitle">초등학교 3학년</p>
+
+        <div class="score-display">
+            <span>⭕ 맞힌 수: <span class="correct" id="correctCount">0</span></span>
+            <span>❌ 틀린 수: <span class="wrong" id="wrongCount">0</span></span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+        </div>
+
+        <div class="question-area">
+            <div class="question-number" id="questionNumber">문제 1 / 10</div>
+            <div id="categoryBadgeWrap" style="margin-bottom:8px"></div>
+            <div class="question-text" id="questionText"></div>
+        </div>
+
+        <div class="choices" id="choices"></div>
+        <div class="feedback hidden" id="feedback">
+            <span id="feedbackMain"></span>
+            <span class="feedback-detail" id="feedbackDetail"></span>
+        </div>
+    </div>
+
+    <!-- ── 결과 화면 ── -->
+    <div class="result-area" id="resultArea">
+        <h2>🎉 퀴즈 완료!</h2>
+        <div class="stars" id="stars"></div>
+        <div class="result-score" id="resultScore">0 / 10</div>
+        <div class="result-message" id="resultMessage"></div>
+        <div class="wrong-list" id="wrongList" style="display:none">
+            <h4>❌ 틀린 문제 복습</h4>
+            <div id="wrongItems"></div>
+        </div>
+        <div class="result-btns">
+            <button class="back-btn"  onclick="goBack()">← 설정으로</button>
+            <button class="retry-btn" onclick="retryQuiz()">다시 풀기 🔄</button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+//  사운드 시스템
+// ══════════════════════════════════════════════
+let audioCtx = null;
+let soundEnabled = true;
+
+function getAudioCtx() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    return audioCtx;
+}
+
+function toggleSound() {
+    soundEnabled = !soundEnabled;
+    document.getElementById('soundToggle').textContent = soundEnabled ? '🔊' : '🔇';
+}
+
+function playCorrectSound() {
+    if (!soundEnabled) return;
+    const ctx = getAudioCtx();
+    const now = ctx.currentTime;
+    [[523.25, 0.12], [659.25, 0.12], [783.99, 0.25]].reduce((t, [freq, dur]) => {
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'sine'; osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0, t);
+        gain.gain.linearRampToValueAtTime(0.35, t + 0.02);
+        gain.gain.linearRampToValueAtTime(0, t + dur);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(t); osc.stop(t + dur + 0.05);
+        return t + dur;
+    }, now);
+}
+
+function playWrongSound() {
+    if (!soundEnabled) return;
+    const ctx = getAudioCtx();
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(280, now);
+    osc.frequency.linearRampToValueAtTime(180, now + 0.3);
+    gain.gain.setValueAtTime(0.2, now);
+    gain.gain.linearRampToValueAtTime(0, now + 0.35);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now); osc.stop(now + 0.38);
+}
+
+function playFanfare() {
+    if (!soundEnabled) return;
+    const ctx = getAudioCtx();
+    const now = ctx.currentTime;
+    [[523.25, 0.15], [659.25, 0.15], [783.99, 0.15], [1046.5, 0.4]].reduce((t, [freq, dur]) => {
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'sine'; osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.3, t);
+        gain.gain.linearRampToValueAtTime(0, t + dur);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(t); osc.stop(t + dur + 0.05);
+        return t + dur;
+    }, now);
+}
+
+// ══════════════════════════════════════════════
+//  상태
+// ══════════════════════════════════════════════
+let selectedCategory   = '';
+let selectedDifficulty = '';
+let selectedCount      = 10;
+let questions          = [];
+let currentIndex       = 0;
+let correctCount       = 0;
+let wrongCount         = 0;
+let wrongHistory       = [];   // 틀린 문제 기록
+
+// ══════════════════════════════════════════════
+//  필터 설정
+// ══════════════════════════════════════════════
+function setCategory(btn, val) {
+    document.querySelectorAll('#categoryFilters .filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedCategory = val;
+}
+
+function setDifficulty(btn, val) {
+    document.querySelectorAll('#diffFilters .filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedDifficulty = val;
+}
+
+function setCount(btn, val) {
+    document.querySelectorAll('#countFilters .filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedCount = val;
+}
+
+// ══════════════════════════════════════════════
+//  퀴즈 시작 / 종료
+// ══════════════════════════════════════════════
+function startQuiz() {
+    questions = pickQuestions({
+        category:   selectedCategory   || undefined,
+        difficulty: selectedDifficulty || undefined,
+        count:      selectedCount
+    });
+
+    if (questions.length === 0) {
+        alert('해당 조건에 맞는 문제가 없습니다. 필터를 조정해 주세요.');
+        return;
+    }
+
+    currentIndex = 0;
+    correctCount = 0;
+    wrongCount   = 0;
+    wrongHistory = [];
+
+    document.getElementById('filterPanel').style.display = 'none';
+    document.getElementById('quizArea').style.display    = 'block';
+    document.getElementById('resultArea').style.display  = 'none';
+
+    document.getElementById('correctCount').textContent = '0';
+    document.getElementById('wrongCount').textContent   = '0';
+
+    const catLabel = selectedCategory   ? catName(selectedCategory) + ' · ' : '';
+    const diffLabel= selectedDifficulty ? diffName(selectedDifficulty) + ' · ' : '';
+    document.getElementById('quizSubtitle').textContent = `초등학교 3학년 · ${catLabel}${diffLabel}${questions.length}문제`;
+
+    showQuestion();
+}
+
+function retryQuiz() {
+    startQuiz();
+}
+
+function goBack() {
+    document.getElementById('filterPanel').style.display = 'block';
+    document.getElementById('quizArea').style.display    = 'none';
+    document.getElementById('resultArea').style.display  = 'none';
+}
+
+// ══════════════════════════════════════════════
+//  문제 표시
+// ══════════════════════════════════════════════
+function showQuestion() {
+    const q     = questions[currentIndex];
+    const total = questions.length;
+
+    document.getElementById('questionNumber').textContent = `문제 ${currentIndex + 1} / ${total}`;
+    document.getElementById('questionText').textContent   = q.text;
+    document.getElementById('progressFill').style.width   = `${(currentIndex / total) * 100}%`;
+
+    // 카테고리 + 난이도 배지
+    const badgeWrap = document.getElementById('categoryBadgeWrap');
+    badgeWrap.innerHTML =
+        `<span class="category-badge cat-${q.category}">${catName(q.category)}</span>` +
+        `<span class="diff-badge diff-${q.difficulty}">${diffName(q.difficulty)}</span>`;
+
+    // 피드백 초기화
+    const fb = document.getElementById('feedback');
+    fb.className = 'feedback hidden';
+    document.getElementById('feedbackMain').textContent   = '';
+    document.getElementById('feedbackDetail').textContent = '';
+
+    // 선택지
+    const choicesDiv = document.getElementById('choices');
+    choicesDiv.innerHTML = '';
+    q.choices.forEach((c, i) => {
+        const btn = document.createElement('button');
+        btn.className   = 'choice-btn';
+        btn.textContent = c;
+        btn.addEventListener('click', (e) => selectAnswer(i, btn, e));
+        choicesDiv.appendChild(btn);
+    });
+}
+
+// ══════════════════════════════════════════════
+//  답안 선택
+// ══════════════════════════════════════════════
+function selectAnswer(choiceIdx, btn, event) {
+    const q       = questions[currentIndex];
+    const allBtns = document.querySelectorAll('.choice-btn');
+    allBtns.forEach(b => b.disabled = true);
+
+    const fb = document.getElementById('feedback');
+
+    if (choiceIdx === q.answer) {
+        correctCount++;
+        btn.classList.add('correct-answer');
+        fb.className = 'feedback correct';
+        document.getElementById('feedbackMain').textContent   = '정답이에요! 👏';
+        document.getElementById('feedbackDetail').textContent = q.detail;
+        document.getElementById('correctCount').textContent   = correctCount;
+        playCorrectSound();
+        burstEmoji('⭐', event.clientX, event.clientY);
+        burstEmoji('✨', event.clientX + 20, event.clientY - 10);
+    } else {
+        wrongCount++;
+        btn.classList.add('wrong-answer');
+        allBtns[q.answer].classList.add('show-correct');
+        fb.className = 'feedback wrong';
+        document.getElementById('feedbackMain').textContent   = `아쉬워요! 정답은 "${q.choices[q.answer]}"이에요`;
+        document.getElementById('feedbackDetail').textContent = q.detail;
+        document.getElementById('wrongCount').textContent     = wrongCount;
+        wrongHistory.push(q);
+        playWrongSound();
+    }
+
+    setTimeout(() => {
+        currentIndex++;
+        if (currentIndex < questions.length) {
+            showQuestion();
+        } else {
+            showResult();
+        }
+    }, 1600);
+}
+
+// ══════════════════════════════════════════════
+//  결과 표시
+// ══════════════════════════════════════════════
+function showResult() {
+    document.getElementById('quizArea').style.display   = 'none';
+    document.getElementById('resultArea').style.display = 'block';
+    document.getElementById('progressFill').style.width = '100%';
+    document.getElementById('resultScore').textContent  = `${correctCount} / ${questions.length}`;
+
+    playFanfare();
+
+    const ratio = correctCount / questions.length;
+    let stars, message;
+
+    if (ratio === 1) {
+        stars   = '⭐⭐⭐⭐⭐';
+        message = '완벽해요! 수학 천재! 🎊\n모든 문제를 맞혔어요!';
+    } else if (ratio >= 0.8) {
+        stars   = '⭐⭐⭐⭐';
+        message = '아주 잘했어요! 💪\n조금만 더 연습하면 완벽할 거예요!';
+    } else if (ratio >= 0.6) {
+        stars   = '⭐⭐⭐';
+        message = '잘했어요! 📝\n틀린 문제를 다시 확인해봐요.';
+    } else if (ratio >= 0.4) {
+        stars   = '⭐⭐';
+        message = '괜찮아요! 🌱\n연습하면 더 잘할 수 있어요!';
+    } else {
+        stars   = '⭐';
+        message = '다시 도전해봐요! 💪\n천천히 다시 풀어보세요.';
+    }
+
+    document.getElementById('stars').textContent         = stars;
+    document.getElementById('resultMessage').textContent = message;
+
+    // 틀린 문제 목록
+    const wrongList = document.getElementById('wrongList');
+    const wrongItems= document.getElementById('wrongItems');
+    if (wrongHistory.length > 0) {
+        wrongList.style.display = 'block';
+        wrongItems.innerHTML = wrongHistory.map(q =>
+            `<div class="wrong-item">
+                <strong>${q.text.replace(/\n/g, ' ')}</strong>
+                → 정답: ${q.choices[q.answer]}
+                <br><small>${q.detail}</small>
+            </div>`
+        ).join('');
+    } else {
+        wrongList.style.display = 'none';
+    }
+}
+
+// ══════════════════════════════════════════════
+//  유틸
+// ══════════════════════════════════════════════
+function catName(cat) {
+    return { addition: '덧셈', subtraction: '뺄셈', multiplication: '곱셈',
+             division: '나눗셈', fractions: '분수·소수', measurement: '측정' }[cat] || cat;
+}
+
+function diffName(diff) {
+    return { easy: '쉬움 ⭐', medium: '보통 ⭐⭐', hard: '어려움 ⭐⭐⭐' }[diff] || diff;
+}
+
+function burstEmoji(emoji, x, y) {
+    const el = document.createElement('div');
+    el.className   = 'emoji-burst';
+    el.textContent = emoji;
+    el.style.left  = x + 'px';
+    el.style.top   = y + 'px';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1000);
+}
+</script>
+</body>
+</html>

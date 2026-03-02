@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚽ 축구 고난이도 퀴즈 Vol.3</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', 'Malgun Gothic', sans-serif;
+    background: linear-gradient(135deg, #0a0e1a 0%, #0d1b3e 50%, #0a0e1a 100%);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 680px;
+  }
+
+  /* ── Header ── */
+  .header {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+  .header h1 {
+    font-size: 2rem;
+    color: #ffd700;
+    text-shadow: 0 0 20px rgba(255,215,0,0.5);
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+  }
+  .header .subtitle {
+    color: #a0b4c8;
+    font-size: 0.95rem;
+    letter-spacing: 1px;
+  }
+  .difficulty-badge {
+    display: inline-block;
+    margin-top: 10px;
+    background: linear-gradient(135deg, #c0392b, #e74c3c);
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 5px 16px;
+    border-radius: 20px;
+    letter-spacing: 2px;
+    box-shadow: 0 2px 10px rgba(231,76,60,0.5);
+  }
+
+  /* ── Sound toggle ── */
+  .sound-toggle {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    background: rgba(255,215,0,0.15);
+    border: 1px solid rgba(255,215,0,0.4);
+    color: #ffd700;
+    border-radius: 50%;
+    width: 42px;
+    height: 42px;
+    font-size: 1.2rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s;
+    z-index: 100;
+  }
+  .sound-toggle:hover { background: rgba(255,215,0,0.25); }
+
+  /* ── Progress ── */
+  .progress-wrap {
+    background: rgba(255,255,255,0.08);
+    border-radius: 10px;
+    height: 8px;
+    margin-bottom: 22px;
+    overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #ffd700, #ffec80);
+    border-radius: 10px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+  .progress-label {
+    text-align: right;
+    color: #a0b4c8;
+    font-size: 0.8rem;
+    margin-bottom: 8px;
+  }
+
+  /* ── Question card ── */
+  .question-card {
+    background: linear-gradient(145deg, #12213a, #0d1a30);
+    border: 1px solid rgba(255,215,0,0.2);
+    border-radius: 18px;
+    padding: 34px 30px 28px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    position: relative;
+    overflow: hidden;
+  }
+  .question-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #c0392b, #e74c3c, #ffd700, #3498db, #9b59b6);
+  }
+
+  .question-num {
+    color: #ffd700;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    margin-bottom: 14px;
+    opacity: 0.8;
+  }
+  .question-text {
+    color: #e8f0fe;
+    font-size: 1.2rem;
+    line-height: 1.7;
+    margin-bottom: 28px;
+    white-space: pre-line;
+  }
+
+  /* ── Choices ── */
+  .choices {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .choice-btn {
+    background: rgba(255,255,255,0.05);
+    border: 1.5px solid rgba(255,255,255,0.12);
+    border-radius: 12px;
+    padding: 15px 20px;
+    color: #cdd8f0;
+    font-size: 1rem;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .choice-btn:hover:not(:disabled) {
+    background: rgba(255,215,0,0.1);
+    border-color: rgba(255,215,0,0.4);
+    color: #fff;
+    transform: translateX(4px);
+  }
+  .choice-btn .label {
+    background: rgba(255,215,0,0.2);
+    color: #ffd700;
+    font-weight: 700;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+  }
+  .choice-btn.correct {
+    background: rgba(46,204,113,0.2);
+    border-color: #2ecc71;
+    color: #2ecc71;
+  }
+  .choice-btn.correct .label { background: rgba(46,204,113,0.3); color: #2ecc71; }
+  .choice-btn.wrong {
+    background: rgba(231,76,60,0.2);
+    border-color: #e74c3c;
+    color: #e74c3c;
+  }
+  .choice-btn.wrong .label { background: rgba(231,76,60,0.3); color: #e74c3c; }
+  .choice-btn:disabled { cursor: default; transform: none; }
+
+  /* ── Feedback ── */
+  .feedback {
+    margin-top: 20px;
+    padding: 16px 20px;
+    border-radius: 12px;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    display: none;
+  }
+  .feedback.correct-fb {
+    background: rgba(46,204,113,0.12);
+    border: 1px solid rgba(46,204,113,0.4);
+    color: #a8f0c6;
+  }
+  .feedback.wrong-fb {
+    background: rgba(231,76,60,0.12);
+    border: 1px solid rgba(231,76,60,0.4);
+    color: #f0a8a8;
+  }
+  .feedback .fb-title {
+    font-weight: 700;
+    font-size: 1rem;
+    margin-bottom: 6px;
+  }
+
+  /* ── Result ── */
+  .result-screen {
+    display: none;
+    text-align: center;
+    animation: fadeIn 0.5s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+  .score-circle {
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    border: 4px solid #ffd700;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 24px;
+    background: rgba(255,215,0,0.08);
+    box-shadow: 0 0 30px rgba(255,215,0,0.3);
+  }
+  .score-circle .score-num {
+    font-size: 2.6rem;
+    font-weight: 900;
+    color: #ffd700;
+    line-height: 1;
+  }
+  .score-circle .score-total {
+    color: #a0b4c8;
+    font-size: 0.9rem;
+    margin-top: 4px;
+  }
+  .result-title {
+    font-size: 1.6rem;
+    color: #ffd700;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .result-msg {
+    color: #a0b4c8;
+    font-size: 1rem;
+    line-height: 1.6;
+    margin-bottom: 28px;
+  }
+  .retry-btn {
+    background: linear-gradient(135deg, #ffd700, #ffa500);
+    color: #0a0e1a;
+    border: none;
+    border-radius: 12px;
+    padding: 14px 36px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+  .retry-btn:hover { transform: scale(1.05); }
+
+  /* ── Decorations ── */
+  .deco {
+    position: fixed;
+    font-size: 3rem;
+    opacity: 0.04;
+    pointer-events: none;
+    user-select: none;
+  }
+  .deco1 { top: 5%; left: 3%; }
+  .deco2 { bottom: 8%; right: 3%; }
+  .deco3 { top: 50%; left: 1%; transform: translateY(-50%); }
+</style>
+</head>
+<body>
+
+<div class="deco deco1">⚽</div>
+<div class="deco deco2">🏆</div>
+<div class="deco deco3">🥅</div>
+
+<button class="sound-toggle" id="soundToggle" onclick="toggleSound()" title="사운드 켜기/끄기">🔊</button>
+
+<div class="container">
+  <div class="header">
+    <h1>⚽ 축구 퀴즈</h1>
+    <div class="subtitle">SOCCER QUIZ — HARD LEVEL VOL.3</div>
+    <div class="difficulty-badge">🔴 HARD</div>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-label" id="progressLabel">1 / 10</div>
+  <div class="progress-wrap">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+
+  <!-- Quiz Screen -->
+  <div id="quizScreen">
+    <div class="question-card" id="questionCard">
+      <div class="question-num" id="questionNum">QUESTION 01</div>
+      <div class="question-text" id="questionText"></div>
+      <div class="choices" id="choices"></div>
+      <div class="feedback" id="feedback">
+        <div class="fb-title" id="fbTitle"></div>
+        <div id="fbDetail"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Result Screen -->
+  <div id="resultScreen" class="result-screen">
+    <div class="question-card">
+      <div class="score-circle">
+        <div class="score-num" id="scoreNum">0</div>
+        <div class="score-total">/ 10</div>
+      </div>
+      <div class="result-title" id="resultTitle"></div>
+      <div class="result-msg" id="resultMsg"></div>
+      <button class="retry-btn" onclick="startQuiz()">🔄 다시 풀기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════
+//  문제 목록 (hard vol.3 — h019~h028)
+// ══════════════════════════════════
+const QUESTIONS = [
+  {
+    text: '1998 프랑스 월드컵 결승에서\n브라질을 꺾은 프랑스의 스코어는?',
+    choices: ['1-0', '2-0', '3-0', '4-1'],
+    answer: 2,
+    detail: '지단 2골 + 페팃 1골로 프랑스가 브라질을 3-0으로 꺾고 사상 첫 월드컵 우승!'
+  },
+  {
+    text: '잉글랜드가 유일하게 FIFA 월드컵을\n우승한 연도는?',
+    choices: ['1958년', '1962년', '1966년', '1970년'],
+    answer: 2,
+    detail: '잉글랜드는 자국에서 개최된 1966년 월드컵에서 서독을 4-2로 꺾고 역대 유일한 우승!'
+  },
+  {
+    text: 'FC 바르셀로나 역대 최다 출전 선수는?\n(공식 경기 767경기)',
+    choices: ['리오넬 메시', '안드레스 이니에스타', '샤비 에르난데스', '카를레스 푸욜'],
+    answer: 2,
+    detail: '샤비는 바르셀로나에서 767경기로 역대 최다 출전 기록을 보유한 클럽의 전설!'
+  },
+  {
+    text: '호날두가 A매치(국가대표)에서 기록한\n역대 최다 득점은? (역대 1위)',
+    choices: ['100골 이상', '110골 이상', '120골 이상', '130골 이상'],
+    answer: 3,
+    detail: '호날두는 포르투갈 국가대표로 130골 이상을 기록한 역대 국제 A매치 최다 득점자!'
+  },
+  {
+    text: '2014 브라질 월드컵 준결승에서\n브라질이 독일에게 당한\n충격적인 패배의 스코어는?',
+    choices: ['3-0', '5-1', '6-0', '7-1'],
+    answer: 3,
+    detail: '자국 월드컵 준결승에서 독일에 7-1로 대패! 이 경기는 "미네이로의 비극"으로 불려요.'
+  },
+  {
+    text: '"크루이프 턴"으로 유명하며\n"토털 풋볼"을 완성한\n네덜란드의 축구 철학자는?',
+    choices: ['루트 흘릿', '마르코 판 바스텐', '요한 크루이프', '프랑크 레이카르트'],
+    answer: 2,
+    detail: '요한 크루이프는 선수와 감독으로 모두 축구 역사에 혁명을 일으킨 네덜란드의 전설!'
+  },
+  {
+    text: '메시가 발롱도르(Ballon d\'Or)를\n처음 수상한 연도는?',
+    choices: ['2007년', '2008년', '2009년', '2010년'],
+    answer: 2,
+    detail: '메시는 2009년 처음 발롱도르를 수상했으며, 이후 2023년까지 총 8회 수상!'
+  },
+  {
+    text: '이탈리아 출신으로 레알 마드리드를\n2022·2024 챔피언스리그 우승으로\n이끈 감독은 누구인가요?',
+    choices: ['마우리시오 포체티노', '주제 무리뉴', '카를로 안첼로티', '디에고 시메오네'],
+    answer: 2,
+    detail: '카를로 안첼로티는 역대 최다 챔스 우승 감독(5회)으로 레알 마드리드의 황금기를 이끌었어요!'
+  },
+  {
+    text: '스페인 라 리가 역대\n단일 시즌 최다 득점 기록은 몇 골인가요?\n(메시, 2011-12 시즌)',
+    choices: ['43골', '46골', '50골', '55골'],
+    answer: 2,
+    detail: '메시는 2011-12 라 리가 시즌 단 38경기에서 50골을 기록해 라 리가 역대 최다 신기록!'
+  },
+  {
+    text: '1986 멕시코 월드컵 준결승에서\n마라도나가 잉글랜드를 상대로\n"세기의 골"을 넣은 것은 몇 분인가요?',
+    choices: ['45분', '51분', '55분', '63분'],
+    answer: 1,
+    detail: '마라도나의 드리블 돌파 "세기의 골"은 후반 6분(51분)에 터졌으며 약 11초 동안 6명을 제쳤어요!'
+  },
+];
+
+// ══════════════════════════════════
+//  사운드 (Web Audio API)
+// ══════════════════════════════════
+let audioCtx = null;
+let soundOn = true;
+
+function getCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function playCorrectSound() {
+  if (!soundOn) return;
+  const ctx = getCtx();
+  [[523.25, 0], [659.25, 0.12], [783.99, 0.24]].forEach(([freq, delay]) => {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type = 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.18, ctx.currentTime + delay);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.35);
+    o.start(ctx.currentTime + delay);
+    o.stop(ctx.currentTime + delay + 0.35);
+  });
+}
+
+function playWrongSound() {
+  if (!soundOn) return;
+  const ctx = getCtx();
+  [[300, 0], [200, 0.18]].forEach(([freq, delay]) => {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type = 'square'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.12, ctx.currentTime + delay);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.25);
+    o.start(ctx.currentTime + delay);
+    o.stop(ctx.currentTime + delay + 0.25);
+  });
+}
+
+function playFanfareSound() {
+  if (!soundOn) return;
+  const ctx = getCtx();
+  [[523.25, 0], [659.25, 0.15], [783.99, 0.30], [1046.5, 0.45]].forEach(([freq, delay]) => {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type = 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.22, ctx.currentTime + delay);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.5);
+    o.start(ctx.currentTime + delay);
+    o.stop(ctx.currentTime + delay + 0.5);
+  });
+}
+
+function toggleSound() {
+  soundOn = !soundOn;
+  document.getElementById('soundToggle').textContent = soundOn ? '🔊' : '🔇';
+}
+
+// ══════════════════════════════════
+//  퀴즈 로직
+// ══════════════════════════════════
+let current = 0;
+let score = 0;
+let answered = false;
+const LABELS = ['A', 'B', 'C', 'D'];
+
+function startQuiz() {
+  current = 0;
+  score = 0;
+  document.getElementById('quizScreen').style.display = 'block';
+  document.getElementById('resultScreen').style.display = 'none';
+  showQuestion();
+}
+
+function showQuestion() {
+  answered = false;
+  const q = QUESTIONS[current];
+  const total = QUESTIONS.length;
+
+  // Progress
+  document.getElementById('progressLabel').textContent = `${current + 1} / ${total}`;
+  document.getElementById('progressBar').style.width = `${(current / total) * 100}%`;
+
+  // Number
+  document.getElementById('questionNum').textContent =
+    `QUESTION ${String(current + 1).padStart(2, '0')}`;
+
+  // Text
+  document.getElementById('questionText').textContent = q.text;
+
+  // Choices
+  const choicesEl = document.getElementById('choices');
+  choicesEl.innerHTML = '';
+  q.choices.forEach((c, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.innerHTML = `<span class="label">${LABELS[i]}</span>${c}`;
+    btn.onclick = () => handleAnswer(i);
+    choicesEl.appendChild(btn);
+  });
+
+  // Feedback
+  const fb = document.getElementById('feedback');
+  fb.style.display = 'none';
+  fb.className = 'feedback';
+}
+
+function handleAnswer(chosen) {
+  if (answered) return;
+  answered = true;
+  const q = QUESTIONS[current];
+  const correct = chosen === q.answer;
+
+  // Visual feedback on buttons
+  const btns = document.querySelectorAll('.choice-btn');
+  btns.forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === q.answer) btn.classList.add('correct');
+    else if (i === chosen && !correct) btn.classList.add('wrong');
+  });
+
+  // Feedback box
+  const fb = document.getElementById('feedback');
+  const fbTitle = document.getElementById('fbTitle');
+  const fbDetail = document.getElementById('fbDetail');
+  fb.style.display = 'block';
+
+  if (correct) {
+    score++;
+    playCorrectSound();
+    fb.className = 'feedback correct-fb';
+    fbTitle.textContent = '⭕ 정답입니다!';
+    fbDetail.textContent = q.detail;
+  } else {
+    playWrongSound();
+    fb.className = 'feedback wrong-fb';
+    fbTitle.textContent = `❌ 오답! 정답은 "${q.choices[q.answer]}"`;
+    fbDetail.textContent = q.detail;
+  }
+
+  // Auto-advance
+  setTimeout(() => {
+    current++;
+    if (current < QUESTIONS.length) {
+      showQuestion();
+    } else {
+      showResult();
+    }
+  }, 2000);
+}
+
+function showResult() {
+  document.getElementById('progressBar').style.width = '100%';
+  document.getElementById('progressLabel').textContent = `${QUESTIONS.length} / ${QUESTIONS.length}`;
+  document.getElementById('quizScreen').style.display = 'none';
+  const rs = document.getElementById('resultScreen');
+  rs.style.display = 'block';
+
+  document.getElementById('scoreNum').textContent = score;
+
+  let title, msg;
+  if (score === 10) {
+    title = '🏆 완벽한 레전드!';
+    msg = '10문제 모두 정답! 당신은 진정한 축구 전문가입니다!';
+    playFanfareSound();
+  } else if (score >= 8) {
+    title = '⭐ 훌륭한 실력!';
+    msg = `${score}개 정답! 축구 지식이 매우 풍부하네요!`;
+    playCorrectSound();
+  } else if (score >= 6) {
+    title = '👍 좋은 실력!';
+    msg = `${score}개 정답! 더 공부하면 레전드가 될 수 있어요!`;
+  } else if (score >= 4) {
+    title = '📚 도전 계속!';
+    msg = `${score}개 정답. 고난이도 문제라 어려웠죠? 다시 도전해 보세요!`;
+  } else {
+    title = '⚽ 다시 도전!';
+    msg = `${score}개 정답. 이 정도 난이도면 어려운 게 정상! 포기하지 마세요!`;
+  }
+
+  document.getElementById('resultTitle').textContent = title;
+  document.getElementById('resultMsg').textContent = msg;
+}
+
+// 시작
+startQuiz();
+</script>
+</body>
+</html>
